@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PublicOrderForm } from "@/components/order4u/public-order-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { customerPiiRead } from "@/server/crypto/customer-pii";
 import { getCustomerByPortalToken } from "@/server/queries/customer-portal";
 import { getTenantBySlug } from "@/server/queries/tenant-messenger";
 
@@ -40,6 +41,9 @@ export default async function PublicOrderFormPage({ params, searchParams }: Page
   const customer = await getCustomerByPortalToken(portalToken);
   if (!customer || customer.tenantId !== tenant.id) notFound();
 
+  const decryptedPhone = customerPiiRead(customer).phone;
+  const initialPhone = decryptedPhone === "—" ? "" : decryptedPhone;
+
   return (
     <main className="mx-auto min-h-screen max-w-lg bg-background px-4 py-6 pb-12">
       <div className="rounded-xl bg-gradient-to-b from-primary/15 to-transparent px-2 pt-4 pb-6">
@@ -52,7 +56,7 @@ export default async function PublicOrderFormPage({ params, searchParams }: Page
         shopSlug={tenant.slug}
         portalToken={portalToken}
         initialName={customer.name}
-        initialPhone={customer.phone}
+        initialPhone={initialPhone}
         thbMmkRate={Number(tenant.defaultThbMmkRate)}
         serviceFeePercent={Number(tenant.defaultServiceFeePercent)}
         paymentInstructions={tenant.paymentInstructions ?? ""}

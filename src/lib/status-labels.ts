@@ -15,11 +15,11 @@ export const ITEM_STATUS_LABEL: Record<ItemStatus, string> = {
 };
 
 export const ITEM_STATUS_CLASS: Record<ItemStatus, string> = {
-  pending_purchase: "bg-slate-100 text-slate-600",
+  pending_purchase: "bg-slate-100 text-slate-700",
   purchased: "bg-cyan-100 text-teal-800",
   seller_shipped: "bg-cyan-100 text-teal-800",
   arrived_at_agent: "bg-emerald-100 text-emerald-900",
-  cancelled: "bg-slate-100 text-slate-600",
+  cancelled: "bg-slate-100 text-slate-700",
 };
 
 export const FULFILLMENT_LABEL: Record<FulfillmentStatus, string> = {

@@ -60,6 +60,9 @@ export function ProductInvoiceEditor({
   const feePercent = feeControlled ? feePercentProp : internalFee;
   const shipping = shippingReadOnly || shippingControlled ? thbShippingProp : internalShipping;
 
+  const [feeText, setFeeText] = useState(String(feePercent));
+  const [shippingText, setShippingText] = useState(shipping > 0 ? String(shipping) : "");
+
   const setFeePercent = (value: number) => {
     if (feeControlled) onFeePercentChange!(value);
     else setInternalFee(value);
@@ -99,8 +102,17 @@ export function ProductInvoiceEditor({
                 max={100}
                 step="0.1"
                 inputMode="decimal"
-                value={feePercent}
-                onChange={(e) => setFeePercent(Number(e.target.value) || 0)}
+                value={feeText}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setFeeText(raw);
+                  if (raw.trim() === "") {
+                    setFeePercent(0);
+                    return;
+                  }
+                  const next = Number(raw);
+                  if (Number.isFinite(next) && next >= 0) setFeePercent(next);
+                }}
               />
               <p className="text-xs text-muted-foreground">Default from settings is {initialFeePercent}%.</p>
             </div>
@@ -155,8 +167,18 @@ export function ProductInvoiceEditor({
                 type="number"
                 min={0}
                 step="1"
-                value={shipping}
-                onChange={(e) => setShipping(Number(e.target.value) || 0)}
+                inputMode="decimal"
+                value={shippingText}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setShippingText(raw);
+                  if (raw.trim() === "") {
+                    setShipping(0);
+                    return;
+                  }
+                  const next = Number(raw);
+                  if (Number.isFinite(next) && next >= 0) setShipping(next);
+                }}
               />
             </div>
           )}

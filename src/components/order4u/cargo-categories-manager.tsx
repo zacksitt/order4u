@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
 import { fmtThb } from "@/lib/format-money";
 import { MAX_NAME, firstIssueMessage, itemCategorySchema } from "@/lib/input-rules";
 import type { ItemCategory } from "@/lib/types";
@@ -21,6 +22,7 @@ export function CargoCategoriesManager({ categories }: { categories: ItemCategor
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<ItemCategory | null>(null);
 
   function run(action: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
     setError(null);
@@ -99,16 +101,38 @@ export function CargoCategoriesManager({ categories }: { categories: ItemCategor
                 }
                 run(() => updateItemCategory({ id: category.id, ...checked.data }));
               }}
-              onDelete={() => {
-                if (!window.confirm(`Delete the category “${category.name}”?`)) return;
-                run(() => deleteItemCategory(category.id));
-              }}
+              onDelete={() => setConfirmDelete(category)}
             />
           ))}
         </ul>
       )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {confirmDelete && (
+        <Modal
+          title="Delete category"
+          description={`Delete the category “${confirmDelete.name}”?`}
+          onClose={() => setConfirmDelete(null)}
+        >
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmDelete(null)} disabled={pending}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                const target = confirmDelete;
+                run(() => deleteItemCategory(target.id), () => setConfirmDelete(null));
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -131,12 +155,26 @@ function CategoryRow({
   return (
     <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-end">
       <div className="min-w-0 flex-1 space-y-1">
-        <Label className="text-xs">Category name</Label>
-        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME} />
+        <Label htmlFor={`cat-name-${category.id}`} className="text-xs">
+          Category name
+        </Label>
+        <Input
+          id={`cat-name-${category.id}`}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={MAX_NAME}
+        />
       </div>
       <div className="w-full space-y-1 sm:w-36">
-        <Label className="text-xs">Cargo price (THB per kg)</Label>
-        <Input inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
+        <Label htmlFor={`cat-price-${category.id}`} className="text-xs">
+          Cargo price (THB per kg)
+        </Label>
+        <Input
+          id={`cat-price-${category.id}`}
+          inputMode="decimal"
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+        />
         <p className="text-xs text-muted-foreground">{fmtThb(category.cargoPriceThb)} per kg</p>
       </div>
       <div className="flex w-full gap-2 sm:w-auto">

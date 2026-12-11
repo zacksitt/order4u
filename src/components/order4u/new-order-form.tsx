@@ -34,9 +34,9 @@ import { lookupProductUrl } from "@/server/actions/shopee";
 type DraftLine = {
   title: string;
   url: string;
-  qty: number | "";
-  price: number;
-  shippingFee: number;
+  qty: string;
+  price: string;
+  shippingFee: string;
   marketplace: "shopee" | "lazada";
   customerNote: string;
   catalogItemId?: string;
@@ -47,12 +47,17 @@ type DraftLine = {
 const DEFAULT_LINE: DraftLine = {
   title: "",
   url: "",
-  qty: 1,
-  price: 0,
-  shippingFee: 0,
+  qty: "1",
+  price: "",
+  shippingFee: "",
   marketplace: "shopee",
   customerNote: "",
 };
+
+function numOrZero(raw: string): number {
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
 
 type NewOrderFormProps = {
   tenantDefaults: TenantSettings;
@@ -80,10 +85,10 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
   linesRef.current = lines;
 
   const quotedSubtotal = useMemo(
-    () => lines.reduce((s, l) => s + (l.price || 0) * (l.qty || 0), 0),
+    () => lines.reduce((s, l) => s + numOrZero(l.price) * numOrZero(l.qty), 0),
     [lines],
   );
-  const shippingTotal = useMemo(() => lines.reduce((s, l) => s + (l.shippingFee || 0), 0), [lines]);
+  const shippingTotal = useMemo(() => lines.reduce((s, l) => s + numOrZero(l.shippingFee), 0), [lines]);
 
   function addLine() {
     setLines((prev) => [...prev, { ...DEFAULT_LINE }]);
@@ -128,7 +133,7 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
     updateLine(index, {
       title: item.name,
       url: item.url,
-      price: item.price,
+      price: String(item.price),
       catalogItemId: item.id,
       shopeeShopId: undefined,
       shopeeItemId: undefined,
@@ -153,7 +158,7 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
         : undefined;
     updateLine(index, {
       title: result.title,
-      ...(result.priceThb != null ? { price: result.priceThb } : {}),
+      ...(result.priceThb != null ? { price: String(result.priceThb) } : {}),
       ...(replaceUrl ? { url: replaceUrl } : {}),
       ...(result.shopId && result.itemId
         ? { shopeeShopId: result.shopId, shopeeItemId: result.itemId }
@@ -171,7 +176,7 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
 
   function submit() {
     setError(null);
-    const filledLines = lines.filter((l) => l.title.trim() || l.url.trim() || l.price > 0);
+    const filledLines = lines.filter((l) => l.title.trim() || l.url.trim() || numOrZero(l.price) > 0);
     if (filledLines.length === 0) {
       setError("Add at least one item with a name and price.");
       return;
@@ -180,9 +185,9 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
     const payloadLines = filledLines.map((l) => ({
       title: l.title,
       url: l.url,
-      qty: l.qty,
-      price: l.price,
-      shippingFeeThb: isCustomer ? 0 : l.shippingFee || 0,
+      qty: l.qty.trim() === "" ? 0 : numOrZero(l.qty),
+      price: numOrZero(l.price),
+      shippingFeeThb: isCustomer ? 0 : numOrZero(l.shippingFee),
       marketplace: isCustomer ? l.marketplace : undefined,
       ...(l.customerNote.trim() ? { customerNote: l.customerNote.trim() } : {}),
       ...(l.catalogItemId ? { catalogItemId: l.catalogItemId } : {}),
@@ -428,16 +433,9 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
                     type="number"
                     min={1}
                     max={MAX_QTY}
+                    inputMode="numeric"
                     value={line.qty}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (raw === "") {
-                        updateLine(i, { qty: "" });
-                        return;
-                      }
-                      const next = Number(raw);
-                      updateLine(i, { qty: Number.isFinite(next) ? next : "" });
-                    }}
+                    onChange={(e) => updateLine(i, { qty: e.target.value })}
                   />
                 </div>
                 <div className="min-w-0 space-y-2">
@@ -449,11 +447,9 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
                     type="number"
                     min={0.01}
                     step="0.01"
-                    value={line.price || ""}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      updateLine(i, { price: raw === "" ? 0 : Number(raw) || 0 });
-                    }}
+                    inputMode="decimal"
+                    value={line.price}
+                    onChange={(e) => updateLine(i, { price: e.target.value })}
                   />
                 </div>
                 {!isCustomer && (
@@ -464,8 +460,9 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
                       type="number"
                       min={0}
                       step="0.01"
-                      value={line.shippingFee || ""}
-                      onChange={(e) => updateLine(i, { shippingFee: Number(e.target.value) || 0 })}
+                      inputMode="decimal"
+                      value={line.shippingFee}
+                      onChange={(e) => updateLine(i, { shippingFee: e.target.value })}
                     />
                   </div>
                 )}
@@ -485,8 +482,8 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
               )}
               <p className="text-xs text-muted-foreground">
                 {(() => {
-                  const items = (line.price || 0) * (line.qty || 0);
-                  const shipping = line.shippingFee || 0;
+                  const items = numOrZero(line.price) * numOrZero(line.qty);
+                  const shipping = numOrZero(line.shippingFee);
                   if (isCustomer) return `Item total: ${fmtThb(items)}`;
                   return `Items ${fmtThb(items)} + shipping ${fmtThb(shipping)} = ${fmtThb(items + shipping)}`;
                 })()}
@@ -519,9 +516,9 @@ export function NewOrderForm({ tenantDefaults, mode = "agent", initialCustomer }
           .filter((l) => l.title.trim())
           .map((l) => ({
             title: l.title.trim(),
-            qty: l.qty || 1,
-            price: l.price || 0,
-            shippingFeeThb: isCustomer ? 0 : l.shippingFee || 0,
+            qty: numOrZero(l.qty) || 1,
+            price: numOrZero(l.price),
+            shippingFeeThb: isCustomer ? 0 : numOrZero(l.shippingFee),
           }))}
       />
 

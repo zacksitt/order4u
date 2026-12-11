@@ -10,7 +10,9 @@ export type InvoiceLineDisplay = {
   cancelNote?: string;
 };
 
-export function orderItemsToInvoiceLines(items: OrderItem[]): InvoiceLineDisplay[] {
+export function orderItemsToInvoiceLines(
+  items: Pick<OrderItem, "title" | "qty" | "price" | "shippingFeeThb" | "status" | "cancelNote">[],
+): InvoiceLineDisplay[] {
   return items.map((i) => ({
     title: i.title,
     qty: i.qty,

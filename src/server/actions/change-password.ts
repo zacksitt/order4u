@@ -15,7 +15,7 @@ export type ChangePasswordResult = { ok: false; error: string };
 export async function changeOwnPassword(
   raw: z.infer<typeof changePasswordSchema>,
 ): Promise<ChangePasswordResult | void> {
-  const session = await requireSignedIn();
+  const session = await requireSignedIn({ allowMustChangePassword: true });
   const parsed = changePasswordSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: firstIssueMessage(parsed.error, "Check the form.") };
 

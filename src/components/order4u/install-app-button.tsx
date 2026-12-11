@@ -3,6 +3,8 @@
 import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
 type BeforeInstallPromptEvent = Event & {
@@ -52,19 +54,28 @@ export function InstallAppButton({ className }: { className?: string }) {
   }
 
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <>
       <button
         type="button"
         onClick={() => void download()}
         className={cn(
-          "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+          "inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
           className,
         )}
       >
         <Download className="h-4 w-4" />
         Download app
       </button>
-      {hint && <span className="max-w-[14rem] px-3 text-xs text-muted-foreground">{hint}</span>}
-    </span>
+      {hint && (
+        <Modal title="Install Order4U" onClose={() => setHint(null)}>
+          <p className="text-sm text-muted-foreground">{hint}</p>
+          <div className="mt-4 flex justify-end">
+            <Button type="button" size="sm" onClick={() => setHint(null)}>
+              Got it
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

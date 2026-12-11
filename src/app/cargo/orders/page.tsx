@@ -23,6 +23,7 @@ export default async function CargoOrdersPage({ searchParams }: PageProps) {
   const orders = await listCargoQueueOrders();
   const current = orders.filter((o) => o.fulfillment !== "delivered");
   const history = orders.filter((o) => o.fulfillment === "delivered");
+  const isHistory = view === "history";
   const active = findCargoOrderFilter(view);
   const filtered = current.filter(active.match);
   const counts = CARGO_ORDER_FILTERS.map((filter) => ({ filter, count: current.filter(filter.match).length }));
@@ -31,10 +32,14 @@ export default async function CargoOrdersPage({ searchParams }: PageProps) {
     <>
       <PageHeader title="Orders" description="Orders handed to you. Open one to see the next step." />
 
-      <Tabs defaultValue={view === "history" ? "history" : "current"}>
+      <Tabs value={isHistory ? "history" : "current"}>
         <TabsList className="mb-4">
-          <TabsTrigger value="current">Current ({current.length})</TabsTrigger>
-          <TabsTrigger value="history">Delivered ({history.length})</TabsTrigger>
+          <TabsTrigger value="current" asChild>
+            <Link href={cargoOrdersHref(active.key)}>Current ({current.length})</Link>
+          </TabsTrigger>
+          <TabsTrigger value="history" asChild>
+            <Link href={cargoOrdersHref("history")}>Delivered ({history.length})</Link>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="current" className="space-y-4">
@@ -75,11 +80,15 @@ export default async function CargoOrdersPage({ searchParams }: PageProps) {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-3">
-          {history.length === 0 ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">No delivered orders yet.</p>
-          ) : (
-            history.map((order) => <CargoOrderRow key={order.id} order={order} />)
-          )}
+          <PagedOrderList
+            key="history"
+            className="space-y-3"
+            empty={<p className="py-12 text-center text-sm text-muted-foreground">No delivered orders yet.</p>}
+          >
+            {history.map((order) => (
+              <CargoOrderRow key={order.id} order={order} />
+            ))}
+          </PagedOrderList>
         </TabsContent>
       </Tabs>
     </>

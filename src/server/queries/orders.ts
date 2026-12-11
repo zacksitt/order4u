@@ -2,7 +2,7 @@ import { zUuid } from "@/lib/input-rules";
 import type { FulfillmentStatus } from "@/lib/types";
 import { requireAgent, requireCargo, requireCustomer } from "@/server/auth/session";
 import { mapOrder, orderDetailInclude } from "@/server/mappers/order";
-import { toPublicOrder } from "@/server/mappers/public-order";
+import { stripInternalOrderFields, toPublicOrder } from "@/server/mappers/public-order";
 import { prisma } from "@/server/db";
 import type { Order, PublicOrder } from "@/lib/types";
 
@@ -34,7 +34,7 @@ export async function listAgentOrders(opts?: { customerId?: string; code?: strin
     orderBy: { updatedAt: "desc" },
     ...(narrowed ? {} : { take: 200 }),
   });
-  return rows.map(mapOrder);
+  return rows.map((row) => stripInternalOrderFields(mapOrder(row)));
 }
 
 export async function getAgentOrderById(id: string): Promise<Order | undefined> {
@@ -73,7 +73,7 @@ export async function listCargoQueueOrders(): Promise<Order[]> {
     orderBy: { handedToCargoAt: "desc" },
     take: 200,
   });
-  return rows.map(mapOrder);
+  return rows.map((row) => stripInternalOrderFields(mapOrder(row)));
 }
 
 async function customerIdForSession(session: { userId: string; tenantId: string }): Promise<string | null> {
@@ -94,7 +94,7 @@ export async function listCustomerOrders(): Promise<Order[]> {
     orderBy: { createdAt: "desc" },
     take: 200,
   });
-  return rows.map(mapOrder);
+  return rows.map((row) => stripInternalOrderFields(mapOrder(row)));
 }
 
 export async function getCustomerOrderById(id: string): Promise<{ order: Order; shopName: string } | undefined> {
@@ -106,7 +106,7 @@ export async function getCustomerOrderById(id: string): Promise<{ order: Order; 
     include: { ...orderDetailInclude, tenant: { select: { name: true } } },
   });
   if (!row) return undefined;
-  return { order: mapOrder(row), shopName: row.tenant.name };
+  return { order: stripInternalOrderFields(mapOrder(row)), shopName: row.tenant.name };
 }
 
 export async function getPublicOrderByToken(token: string): Promise<PublicOrder | undefined> {

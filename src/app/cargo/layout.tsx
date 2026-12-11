@@ -10,9 +10,9 @@ import { listCargoShops } from "@/server/queries/users";
 
 export default async function CargoLayout({ children }: LayoutProps<"/cargo">) {
   const [session, feed, shops] = await Promise.all([
-    requireCargo(),
+    requireCargo({ allowMustChangePassword: true }),
     listNotificationFeed(),
-    listCargoShops(),
+    listCargoShops({ allowMustChangePassword: true }),
   ]);
 
   return (

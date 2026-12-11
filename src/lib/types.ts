@@ -130,7 +130,17 @@ export type Order = {
   assignedCargoName?: string;
 };
 
-/** Customer-facing order — no phone. */
-export type PublicOrder = Omit<Order, "customerPhone"> & {
+/** Customer-facing order item — omits agent cost and internal catalog/category pricing. */
+export type PublicOrderItem = Omit<
+  OrderItem,
+  "actualPrice" | "catalogItemId" | "categoryId" | "categoryCargoPriceThb"
+>;
+
+/** Customer-facing order — no phone, internal costs, or staff/catalog IDs. */
+export type PublicOrder = Omit<
+  Order,
+  "customerPhone" | "assignedCargoUserId" | "assignedCargoName" | "items"
+> & {
+  items: PublicOrderItem[];
   shopName: string;
 };

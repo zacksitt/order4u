@@ -1,7 +1,8 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 
 import { ProductInvoiceEditor } from "@/components/order4u/product-invoice-editor";
 import { Button } from "@/components/ui/button";
@@ -23,22 +24,31 @@ import {
 import { submitPublicOrder } from "@/server/actions/public-orders";
 
 type DraftLine = {
+  id: string;
   title: string;
   url: string;
-  qty: number | "";
-  price: number;
+  qty: string;
+  price: string;
   marketplace: "shopee" | "lazada";
   customerNote: string;
 };
 
-const DEFAULT_LINE: DraftLine = {
-  title: "",
-  url: "",
-  qty: 1,
-  price: 0,
-  marketplace: "shopee",
-  customerNote: "",
-};
+function makeEmptyLine(id: string): DraftLine {
+  return {
+    id,
+    title: "",
+    url: "",
+    qty: "1",
+    price: "",
+    marketplace: "shopee",
+    customerNote: "",
+  };
+}
+
+function numOrZero(raw: string): number {
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
 
 type PublicOrderFormProps = {
   shopSlug: string;
@@ -64,10 +74,20 @@ export function PublicOrderForm({
   const [error, setError] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState(initialName);
   const [customerPhone, setCustomerPhone] = useState(initialPhone === "—" ? "" : initialPhone);
-  const [lines, setLines] = useState<DraftLine[]>([{ ...DEFAULT_LINE }]);
+  const [lines, setLines] = useState<DraftLine[]>(() => [makeEmptyLine("line-1")]);
+  const lineSeqRef = useRef(2);
+
+  function addLine() {
+    const id = `line-${lineSeqRef.current++}`;
+    setLines((prev) => [...prev, makeEmptyLine(id)]);
+  }
+
+  function removeLine(index: number) {
+    setLines((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev));
+  }
 
   const quotedSubtotal = useMemo(
-    () => lines.reduce((s, l) => s + (l.price || 0) * (l.qty || 0), 0),
+    () => lines.reduce((s, l) => s + numOrZero(l.price) * numOrZero(l.qty), 0),
     [lines],
   );
 
@@ -81,7 +101,7 @@ export function PublicOrderForm({
 
   function submit() {
     setError(null);
-    const filledLines = lines.filter((l) => l.title.trim() || l.url.trim() || l.price > 0);
+    const filledLines = lines.filter((l) => l.title.trim() || l.url.trim() || numOrZero(l.price) > 0);
     if (filledLines.length === 0) {
       setError("Add at least one item with a name and price.");
       return;
@@ -94,8 +114,8 @@ export function PublicOrderForm({
       lines: filledLines.map((l) => ({
         title: l.title,
         url: l.url,
-        qty: l.qty,
-        price: l.price,
+        qty: l.qty.trim() === "" ? 0 : numOrZero(l.qty),
+        price: numOrZero(l.price),
         marketplace: l.marketplace,
         ...(l.customerNote.trim() ? { customerNote: l.customerNote.trim() } : {}),
       })),
@@ -149,14 +169,30 @@ export function PublicOrderForm({
 
       <div className="mt-4 space-y-4">
         {lines.map((line, i) => (
-          <Card key={i}>
-            <CardHeader className="pb-2">
+          <Card key={line.id}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-base">Item {i + 1}</CardTitle>
+              {lines.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => removeLine(i)}
+                  aria-label={`Remove item ${i + 1}`}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span className="ml-1">Remove</span>
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-2">
-                <FieldLabel required>Source</FieldLabel>
+                <FieldLabel htmlFor={`pub-source-${line.id}`} required>
+                  Source
+                </FieldLabel>
                 <select
+                  id={`pub-source-${line.id}`}
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base md:text-sm"
                   value={line.marketplace}
                   onChange={(e) =>
@@ -168,8 +204,9 @@ export function PublicOrderForm({
                 </select>
               </div>
               <div className="space-y-2">
-                <FieldLabel>Product URL (Shopee / Lazada)</FieldLabel>
+                <FieldLabel htmlFor={`pub-url-${line.id}`}>Product URL (Shopee / Lazada)</FieldLabel>
                 <Input
+                  id={`pub-url-${line.id}`}
                   value={line.url}
                   onChange={(e) => updateLine(i, { url: e.target.value })}
                   placeholder="https://..."
@@ -177,8 +214,11 @@ export function PublicOrderForm({
                 />
               </div>
               <div className="space-y-2">
-                <FieldLabel required>Item name</FieldLabel>
+                <FieldLabel htmlFor={`pub-title-${line.id}`} required>
+                  Item name
+                </FieldLabel>
                 <Input
+                  id={`pub-title-${line.id}`}
                   value={line.title}
                   onChange={(e) => updateLine(i, { title: e.target.value })}
                   maxLength={MAX_ITEM_TITLE}
@@ -186,37 +226,38 @@ export function PublicOrderForm({
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="min-w-0 space-y-2">
-                  <FieldLabel required>Qty</FieldLabel>
+                  <FieldLabel htmlFor={`pub-qty-${line.id}`} required>
+                    Qty
+                  </FieldLabel>
                   <Input
+                    id={`pub-qty-${line.id}`}
                     type="number"
                     min={1}
                     max={MAX_QTY}
+                    inputMode="numeric"
                     value={line.qty}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (raw === "") {
-                        updateLine(i, { qty: "" });
-                        return;
-                      }
-                      const next = Number(raw);
-                      updateLine(i, { qty: Number.isFinite(next) ? next : "" });
-                    }}
+                    onChange={(e) => updateLine(i, { qty: e.target.value })}
                   />
                 </div>
                 <div className="min-w-0 space-y-2">
-                  <FieldLabel required>Price (THB)</FieldLabel>
+                  <FieldLabel htmlFor={`pub-price-${line.id}`} required>
+                    Price (THB)
+                  </FieldLabel>
                   <Input
+                    id={`pub-price-${line.id}`}
                     type="number"
                     min={0.01}
                     step="0.01"
-                    value={line.price || ""}
-                    onChange={(e) => updateLine(i, { price: Number(e.target.value) || 0 })}
+                    inputMode="decimal"
+                    value={line.price}
+                    onChange={(e) => updateLine(i, { price: e.target.value })}
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Notes or product options</Label>
+                <Label htmlFor={`pub-note-${line.id}`}>Notes or product options</Label>
                 <textarea
+                  id={`pub-note-${line.id}`}
                   className="flex min-h-[72px] w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base md:text-sm"
                   value={line.customerNote}
                   onChange={(e) => updateLine(i, { customerNote: e.target.value })}
@@ -225,14 +266,14 @@ export function PublicOrderForm({
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Line total: {fmtThb((line.price || 0) * (line.qty || 0))}
+                Line total: {fmtThb(numOrZero(line.price) * numOrZero(line.qty))}
               </p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <Button type="button" variant="outline" className="mt-4 w-full" onClick={() => setLines((p) => [...p, { ...DEFAULT_LINE }])}>
+      <Button type="button" variant="outline" className="mt-4 w-full" onClick={addLine}>
         Add another item
       </Button>
 
@@ -249,7 +290,7 @@ export function PublicOrderForm({
         title="Estimated total"
         lines={lines
           .filter((l) => l.title.trim())
-          .map((l) => ({ title: l.title.trim(), qty: l.qty || 1, price: l.price || 0 }))}
+          .map((l) => ({ title: l.title.trim(), qty: numOrZero(l.qty) || 1, price: numOrZero(l.price) }))}
       />
 
       {paymentInstructions.trim() && (

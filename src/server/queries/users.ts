@@ -1,5 +1,5 @@
 import type { CargoStaffUser } from "@/lib/types";
-import { requireAgent, requireCargo } from "@/server/auth/session";
+import { requireAgent, requireCargo, type SessionOptions } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 
 export type CargoShopChoice = { id: string; name: string };
@@ -19,8 +19,8 @@ export async function listCargoStaff(): Promise<CargoStaffUser[]> {
   }));
 }
 
-export async function listCargoShops(): Promise<CargoShopChoice[]> {
-  const session = await requireCargo();
+export async function listCargoShops(opts?: SessionOptions): Promise<CargoShopChoice[]> {
+  const session = await requireCargo(opts);
   const memberships = await prisma.tenantMembership.findMany({
     where: { userId: session.userId, role: "cargo" },
     include: { tenant: { select: { id: true, name: true } } },

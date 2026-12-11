@@ -31,6 +31,7 @@ export function AgentBottomNav() {
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center gap-1 py-3 text-xs font-medium",
                 active ? "text-primary" : "text-muted-foreground",

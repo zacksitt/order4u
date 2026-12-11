@@ -131,15 +131,19 @@ export default async function AgentOrdersPage({ searchParams }: PageProps) {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-3">
-          {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-12 text-center">
-              {selected || code ? "No delivered orders match this filter." : "No delivered orders yet."}
-            </p>
-          ) : (
-            history.map((order) => (
+          <PagedOrderList
+            key="history"
+            className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0"
+            empty={
+              <p className="py-12 text-center text-sm text-muted-foreground">
+                {selected || code ? "No delivered orders match this filter." : "No delivered orders yet."}
+              </p>
+            }
+          >
+            {history.map((order) => (
               <OrderCard key={order.id} order={order} href={`/agent/orders/${order.id}`} />
-            ))
-          )}
+            ))}
+          </PagedOrderList>
         </TabsContent>
       </Tabs>
     </>

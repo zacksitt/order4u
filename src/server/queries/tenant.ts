@@ -1,10 +1,12 @@
 import type { TenantSettings } from "@/lib/agent-settings";
-import { requireAgent, requireCustomer } from "@/server/auth/session";
+import { requireAgent, requireCustomer, type SessionOptions } from "@/server/auth/session";
 import { customerPiiRead } from "@/server/crypto/customer-pii";
 import { prisma } from "@/server/db";
 
-export async function getTenantSettingsForAgent(): Promise<TenantSettings & { paymentInstructions: string }> {
-  const session = await requireAgent();
+export async function getTenantSettingsForAgent(
+  opts?: SessionOptions,
+): Promise<TenantSettings & { paymentInstructions: string }> {
+  const session = await requireAgent(opts);
   const tenant = await prisma.tenant.findUniqueOrThrow({
     where: { id: session.tenantId },
   });

@@ -1,4 +1,5 @@
 import { mapOrder, orderDetailInclude } from "@/server/mappers/order";
+import { stripInternalOrderFields } from "@/server/mappers/public-order";
 import { prisma } from "@/server/db";
 
 export async function getCustomerByPortalToken(portalToken: string) {
@@ -14,5 +15,5 @@ export async function listOrdersForCustomerPortal(customerId: string, tenantId: 
     orderBy: { createdAt: "desc" },
     include: orderDetailInclude,
   });
-  return rows.map(mapOrder);
+  return rows.map((row) => stripInternalOrderFields(mapOrder(row)));
 }

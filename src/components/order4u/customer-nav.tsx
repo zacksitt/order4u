@@ -23,13 +23,15 @@ export function CustomerNav() {
             <>
               <Link
                 href="/customer/orders"
-                className={`text-xs font-medium ${onOrders ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                aria-current={onOrders ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center px-2 text-xs font-medium ${onOrders ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 My orders
               </Link>
               <Link
                 href="/customer/orders/new"
-                className={`text-xs font-medium ${onNew ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                aria-current={onNew ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center px-2 text-xs font-medium ${onNew ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 New order
               </Link>
@@ -38,7 +40,7 @@ export function CustomerNav() {
           <form action={logout}>
             <button
               type="submit"
-              className="text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               Sign out
             </button>
